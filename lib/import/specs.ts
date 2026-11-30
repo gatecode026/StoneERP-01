@@ -51,6 +51,8 @@ export type ImportSpec = {
 const low = (v: unknown) => String(v ?? '').trim().toLowerCase();
 const pick = (list: readonly string[]) => (v: string) => list.find((x) => low(x) === low(v)) ?? v.trim();
 const num = (v: string) => v.replace(/[^0-9.]/g, '');
+/** a plain number stays a number (600); anything else is kept as written ("Random", "600-900") */
+const numOrText = (v: string): any => { const t = String(v).trim(); return /^\d+(\.\d+)?$/.test(t) ? Number(t) : t.slice(0, 40); };
 const yes = (v: string) => ['yes', 'y', 'true', '1', 'haan', 'ha'].includes(low(v));
 const upper = (v: string) => v.replace(/\s/g, '').toUpperCase();
 const col = (key: string, label: string, aliases: string[], example: string, extra: Partial<Col> = {}): Col => ({ key, label, aliases, example, ...extra });
@@ -142,8 +144,8 @@ export const IMPORT_SPECS: Record<string, ImportSpec> = {
       col('finish', 'Finish', ['finish', 'finishtype'], 'Natural'),
       col('edges', 'Egdes', ['egdes', 'edges', 'edge', 'edgefinish'], 'Hand Cut'),
       col('thickness', 'Thikness', ['thikness', 'thickness', 'thickness (mm)', 'thk'], '25'),
-      numCol('sizeL', 'Size (L)', ['size (l)', 'size(l)', 'sizes length', 'size length', 'length', 'sizel', 'l'], '600'),
-      numCol('sizeW', 'Size (W)', ['size (w)', 'size(w)', 'sizes width', 'size width', 'width', 'sizew', 'w'], '600'),
+      col('sizeL', 'Size (L)', ['size (l)', 'size(l)', 'sizes length', 'size length', 'length', 'sizel', 'l'], '600', { parse: numOrText }),
+      col('sizeW', 'Size (W)', ['size (w)', 'size(w)', 'sizes width', 'size width', 'width', 'sizew', 'w'], '600', { parse: numOrText }),
       numCol('pieces', 'Quntity', ['quntity', 'quantity', 'pieces', 'pcs', 'quantity pieces', 'pieces count', 'quantity (pieces)', 'quantity (pcs)', 'qty'], '100'),
       numCol('openingBalance', 'SQFT', ['sqft', 'quantity sqft', 'quantity (sqft)', 'opening balance', 'balance', 'area', 'total sqft'], '400'),
       numCol('price', 'Price', ['price', 'selling rate', 'rate', 'price (rs)', 'sellingprice', 'sellrate'], '65'),
@@ -158,12 +160,12 @@ export const IMPORT_SPECS: Record<string, ImportSpec> = {
     ],
     shape: (i: Record<string, any>) => {
       const name = i.name || i.colour || 'Kota Stone Slab';
-      const sizeL = i.sizeL ? Number(i.sizeL) : undefined;
-      const sizeW = i.sizeW ? Number(i.sizeW) : undefined;
+      const sizeL = i.sizeL !== '' && i.sizeL != null ? numOrText(String(i.sizeL)) || undefined : undefined;
+      const sizeW = i.sizeW !== '' && i.sizeW != null ? numOrText(String(i.sizeW)) || undefined : undefined;
       const size = i.size || (sizeL && sizeW ? `${sizeL}x${sizeW}` : (sizeL ? `${sizeL}` : ''));
       const pieces = i.pieces != null && i.pieces !== '' ? Number(i.pieces) : (i.quntity != null && i.quntity !== '' ? Number(i.quntity) : undefined);
       let balance = i.openingBalance != null && i.openingBalance !== '' ? Number(i.openingBalance) : (i.sqft != null && i.sqft !== '' ? Number(i.sqft) : 0);
-      if (!balance && pieces && sizeL && sizeW) {
+      if (!balance && pieces && typeof sizeL === 'number' && typeof sizeW === 'number' && sizeL && sizeW) {
         balance = Math.round(((sizeL * sizeW * pieces) / 92903.04) * 100) / 100;
       }
       const price = i.price != null && i.price !== '' ? Number(i.price) : (i.sellRate != null && i.sellRate !== '' ? Number(i.sellRate) : undefined);

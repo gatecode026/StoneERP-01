@@ -10,8 +10,8 @@ export const StockItem = defineModel(
     // Physical Stocks format fields (as per client)
     karigar: { type: S, maxlength: 120 }, // the worker / karigar responsible
     colourFinish: { type: S, maxlength: 80 }, // colour finish description
-    sizeL: { type: N, min: 0 }, // Size Length in mm
-    sizeW: { type: N, min: 0 }, // Size Width in mm
+    sizeL: { type: Schema.Types.Mixed }, // Size Length: mm as a number (600) or words ("Random")
+    sizeW: { type: Schema.Types.Mixed }, // Size Width: same as Size Length
     size: { type: S, maxlength: 60 }, // legacy size string e.g. "600×600"
     thickness: { type: Schema.Types.Mixed },
     edges: { type: S, maxlength: 120 },

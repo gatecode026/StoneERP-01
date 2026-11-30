@@ -18,6 +18,8 @@ import { inr, num } from '@/lib/format';
 const FINISH_OPTIONS = ['Natural', 'Honed', 'Polished', 'Flamed', 'Split face', 'Sandblasted', 'Bush Hammered'];
 const CAT = [{ value: 'raw', label: 'Raw stone' }, { value: 'finished', label: 'Finished goods' }, { value: 'consumable', label: 'Consumables' }];
 const UNITS = ['sq ft', 'sq m', 'pieces', 'CFT', 'tonne', 'litres', 'kg', 'numbers'];
+// a size typed as a number gets "mm"; words like "Random" are shown as written
+const withMm = (v) => (v == null || v === '' ? '—' : /^\d+(\.\d+)?$/.test(String(v).trim()) ? `${v} mm` : v);
 
 export default function StockPage() {
   const { t, can, perm, session } = useApp();
@@ -39,8 +41,8 @@ export default function StockPage() {
   const itemFields = [
     { name: 'name', label: 'Colour', required: true, wide: true, placeholder: 'e.g. Kotah Blue, Dholpur Pink' },
     { name: 'finish', label: 'Finish', placeholder: 'e.g. Natural, Honed, Polished, Flamed' },
-    { name: 'sizeL', label: 'Sizes Length (mm)', type: 'number', placeholder: '600' },
-    { name: 'sizeW', label: 'Sizes Width (mm)', type: 'number', placeholder: '600' },
+    { name: 'sizeL', label: 'Sizes Length (mm)', placeholder: 'e.g. 600, Random' },
+    { name: 'sizeW', label: 'Sizes Width (mm)', placeholder: 'e.g. 600, Random' },
     { name: 'thickness', label: 'Thickness (mm)', placeholder: 'e.g. 25, 20-25' },
     { name: 'edges', label: 'Edges', placeholder: 'e.g. Hand Cut, Machine Cut, Bullnose, Chamfered' },
     { name: 'price', label: 'Price (₹)', type: 'number', placeholder: '65', hint: isOwner ? 'Selling rate per sq ft' : undefined },
@@ -67,8 +69,8 @@ export default function StockPage() {
       </span>
     )},
     { key: 'finish', label: 'Finish', render: (r) => r.finish || '—' },
-    { key: 'sizeL', label: 'Sizes Length', render: (r) => r.sizeL ? `${r.sizeL} mm` : '—' },
-    { key: 'sizeW', label: 'Sizes Width', render: (r) => r.sizeW ? `${r.sizeW} mm` : '—' },
+    { key: 'sizeL', label: 'Sizes Length', render: (r) => withMm(r.sizeL) },
+    { key: 'sizeW', label: 'Sizes Width', render: (r) => withMm(r.sizeW) },
     { key: 'thickness', label: 'Thickness', render: (r) => r.thickness ? (String(r.thickness).toLowerCase().includes('mm') ? r.thickness : `${r.thickness} mm`) : '—' },
     { key: 'edges', label: 'Edges', render: (r) => r.edges || '—' },
     {

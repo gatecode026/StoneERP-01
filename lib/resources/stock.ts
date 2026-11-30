@@ -10,10 +10,13 @@ import { withinApprovalLimit } from '../perm/engine';
 import { dateStr, enumOf, monthStr, num, oidStr, photo, posNum, req, ruled, text } from './zod';
 
 const s = (ctx: { session?: any }) => ctx.session ?? null;
+// a size is mm as a number (600) or words ("Random", "600-900"); a plain number typed in a text box is stored as a number,
+// and a blank stays blank (not 0)
+const sizeVal = z.preprocess((v) => (typeof v === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(v) ? Number(v) : v), z.union([z.number().finite().min(0).max(1e7), text(40)]));
 
 const itemFields = {
   name: req(160), category: text(60).optional(), unit: text(20).optional(),
-  size: text(60).optional(), sizeL: num(0, 1e7).optional(), sizeW: num(0, 1e7).optional(),
+  size: text(60).optional(), sizeL: sizeVal.optional(), sizeW: sizeVal.optional(),
   thickness: z.union([num(0, 1000), text(100)]).optional(), edges: text(120).optional(), finish: text(40).optional(), pieces: num(0, 1e7).optional(),
   colourFinish: text(80).optional(), karigar: text(120).optional(),
   grade: enumOf(['A', 'B', 'C']).optional(), location: text(80).optional(), photo: photo.optional(),
@@ -24,7 +27,7 @@ export const stockitems: ResourceDef = {
   key: 'stockitems', model: StockItem, label: (d) => d.name,
   listFields: ['name', 'category', 'unit', 'size', 'sizeL', 'sizeW', 'thickness', 'edges', 'finish', 'pieces', 'colourFinish', 'karigar', 'grade', 'location', 'balance', 'minLevel', 'price', 'sellRate', 'costRate', 'allowNegative', 'stockStatus'],
   sortable: ['name', 'category', 'balance', 'stockStatus', 'createdAt'], defaultSort: 'name',
-  searchFields: ['name', 'finish', 'colourFinish', 'size', 'edges', 'karigar', 'location'],
+  searchFields: ['name', 'finish', 'colourFinish', 'size', 'sizeL', 'sizeW', 'edges', 'karigar', 'location'],
   searchNumbers: ['sizeL', 'sizeW', 'pieces'],
   filters: { category: 'string', grade: { enum: ['A', 'B', 'C'] }, finish: 'string', size: 'string', stockStatus: { enum: ['in_stock', 'out_of_stock'] } },
   named: {
