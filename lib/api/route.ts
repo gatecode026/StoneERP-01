@@ -79,6 +79,8 @@ type Opts = {
   /** required (default): signed-in user; allowPasswordChange: also while a forced change is pending; none: public */
   auth?: 'required' | 'allowPasswordChange' | 'none';
   csrf?: boolean;
+  /** false: do not open the database connection before the handler runs (a health check must answer even when the database is down) */
+  db?: boolean;
 };
 type Handler = (ctx: Ctx) => Promise<Response | Record<string, unknown> | unknown[] | null>;
 
@@ -91,7 +93,7 @@ export function route(opts: Opts, fn: Handler) {
     let uid: string | undefined;
     return runWithStore(requestId, async () => {
     try {
-      await connect();
+      if (opts.db !== false) await connect();
       if (opts.csrf !== false) assertSameOrigin(req);
       const user = auth === 'none' && !req.cookies.get(cookieName()) ? null : await resolveSession(req.cookies.get(cookieName())?.value);
       if (auth !== 'none') {

@@ -47,6 +47,9 @@ const MIN_COMPRESS = 1024;
  * pass through untouched, and a response that is already encoded is never encoded twice.
  */
 export async function compressJson(req: Request, res: Response): Promise<Response> {
+  // Vercel / Cloudflare-style hosts compress at the edge. Hosts with their own compression step in front of the app (Hostinger) would
+  // compress this body a second time, so only do it here on Vercel, or when API_COMPRESS=yes says nothing in front of the app does.
+  if (!process.env.VERCEL && process.env.API_COMPRESS !== 'yes') return res;
   const type = res.headers.get('content-type') ?? '';
   if (!type.includes('application/json') || res.headers.has('content-encoding') || res.status === 204 || res.status === 304 || !res.body) return res;
   const accept = req.headers.get('accept-encoding') ?? '';

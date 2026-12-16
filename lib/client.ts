@@ -26,6 +26,20 @@ function rememberFirstRequests(url: string) {
   try { localStorage.setItem('vss_pre:' + location.pathname, JSON.stringify(list)); } catch { /* storage blocked: no early requests, nothing else changes */ }
 }
 
+/**
+ * Read a JSON response body. Some hosts (seen on Hostinger) put their own gzip step in front of the app and hand the browser gzip bytes
+ * that the Content-Encoding header does not (or only once) declare, so `res.json()` fails and the screen shows nothing.
+ * Gzip data always starts with 1f 8b: when the body does, unpack it (even twice) before parsing.
+ */
+export async function readJson(res: Response): Promise<any> {
+  let bytes: Uint8Array = new Uint8Array(await res.arrayBuffer());
+  for (let i = 0; i < 3 && bytes.length > 2 && bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream !== 'undefined'; i++) {
+    const unpacked = new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip')));
+    bytes = new Uint8Array(await unpacked.arrayBuffer());
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
 export async function api(path: string, { method = 'GET', body, headers }: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<any> {
   let res: Response | undefined;
   const url = path.startsWith('/') ? path : '/' + path;
@@ -50,7 +64,7 @@ export async function api(path: string, { method = 'GET', body, headers }: { met
   }
   if (res.status === 503 && res.headers.get('x-offline')) throw new ApiError('Offline', 0, { network: true }); // answered by the service worker: no network and no stored copy
   let data: any = null;
-  try { data = await res.json(); } catch {}
+  try { data = await readJson(res); } catch {}
   if (res.status === 401 && typeof window !== 'undefined' && !location.pathname.startsWith('/login')) {
     location.href = '/login';
   }
@@ -167,7 +181,7 @@ export async function uploadFile(file: File, resource: string, kind = 'docs', on
   form.set('kind', kind);
   if (!onProgress) {
     const res = await fetch('/api/files', { method: 'POST', body: form });
-    const data = await res.json().catch(() => null);
+    const data = await readJson(res).catch(() => null);
     if (!res.ok) throw new ApiError(data?.error?.message || `Upload failed (${res.status})`, res.status, data);
     return data;
   }

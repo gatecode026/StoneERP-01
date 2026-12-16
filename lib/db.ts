@@ -56,6 +56,8 @@ export async function connect(): Promise<typeof mongoose> {
     cache.conn = await cache.promise;
   } catch (e) {
     cache.promise = null;
+    // without this line a bad MONGODB_URI, an Atlas IP allow-list that blocks the host, or a host that refuses SRV lookups only shows up as a bare 500
+    logger.error({ err: { name: (e as Error).name, message: (e as Error).message } }, 'database connection failed');
     throw e;
   }
   return cache.conn;

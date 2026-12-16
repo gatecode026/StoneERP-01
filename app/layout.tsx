@@ -58,9 +58,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body suppressHydrationWarning>
         <Suspense fallback={null}><Providers initialSession={session} initialLang={lang}>{children}</Providers></Suspense>
-        {/* real-user speed (Core Web Vitals per page) and visits; served from /_vercel on our own origin, so the CSP needs no change; both do nothing off Vercel */}
-        <SpeedInsights />
-        <Analytics />
+        {/* real-user speed (Core Web Vitals per page) and visits; served from /_vercel on our own origin, so the CSP needs no change.
+            Only on Vercel: on any other host /_vercel/* does not exist, the proxy redirects it to /login and the browser logs a MIME-type error for each script */}
+        {process.env.VERCEL && <SpeedInsights />}
+        {process.env.VERCEL && <Analytics />}
       </body>
     </html>
   );

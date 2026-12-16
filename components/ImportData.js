@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import toast from '@/lib/toast';
+import { readJson } from '@/lib/client';
 import { FileSpreadsheet, Download, Upload } from 'lucide-react';
 import { Sheet, Badge } from '@/components/ui';
 import { useApp } from '@/components/Providers';
@@ -11,7 +12,7 @@ async function post(resource, file, commit) {
   const fd = new FormData();
   fd.append('file', file);
   const res = await fetch(`/api/import/${resource}${commit ? '?commit=1' : ''}`, { method: 'POST', body: fd });
-  const data = await res.json().catch(() => null);
+  const data = await readJson(res).catch(() => null);
   if (!res.ok) throw new Error(data?.error?.message || `Error ${res.status}`);
   return data;
 }
