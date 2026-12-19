@@ -1,45 +1,81 @@
-// Generates simple PNG icons (terracotta square with a stacked-slab mark). Run: node scripts/make-icons.js
+// Generates favicon.ico and PWA/Apple PNG icons from the Vipul Stone Suppliers brand mark.
+// Run: node scripts/make-icons.js [optional-source-logo-path]
 const fs = require('fs');
-const zlib = require('zlib');
 const path = require('path');
+const sharp = require('sharp');
 
-function crc32(buf) {
-  let c, crc = 0xffffffff;
-  for (let n = 0; n < buf.length; n++) {
-    c = (crc ^ buf[n]) & 0xff;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    crc = (crc >>> 8) ^ c;
-  }
-  return (crc ^ 0xffffffff) >>> 0;
+const root = path.join(__dirname, '..');
+const srcPath = process.argv[2] || path.join(root, 'public', 'logo.png');
+
+/** Pack multiple PNG buffers into a single multi-size .ico container. */
+function buildIco(entries) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type: icon
+  header.writeUInt16LE(entries.length, 4);
+
+  const dir = Buffer.alloc(16 * entries.length);
+  let offset = header.length + dir.length;
+
+  entries.forEach(({ size, png }, i) => {
+    const pos = i * 16;
+    dir.writeUInt8(size >= 256 ? 0 : size, pos);
+    dir.writeUInt8(size >= 256 ? 0 : size, pos + 1);
+    dir.writeUInt8(0, pos + 2); // color palette count
+    dir.writeUInt8(0, pos + 3); // reserved
+    dir.writeUInt16LE(1, pos + 4); // planes
+    dir.writeUInt16LE(32, pos + 6); // bpp
+    dir.writeUInt32LE(png.length, pos + 8);
+    dir.writeUInt32LE(offset, pos + 12);
+    offset += png.length;
+  });
+
+  return Buffer.concat([header, dir, ...entries.map((e) => e.png)]);
 }
-function chunk(type, data) {
-  const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
-  const td = Buffer.concat([Buffer.from(type), data]);
-  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
-  return Buffer.concat([len, td, crc]);
+
+async function extractEmblem(filePath) {
+  const meta = await sharp(filePath).metadata();
+  const emblemHeight = Math.round(meta.height * 0.68);
+  const cropped = await sharp(filePath)
+    .extract({ left: 0, top: 0, width: meta.width, height: emblemHeight })
+    .toBuffer();
+  return sharp(cropped).trim().toBuffer();
 }
-function png(size) {
-  const raw = Buffer.alloc((size * 4 + 1) * size);
-  const bg = [181, 101, 29], fg = [245, 239, 230], mid = [234, 223, 207];
-  for (let y = 0; y < size; y++) {
-    raw[y * (size * 4 + 1)] = 0;
-    for (let x = 0; x < size; x++) {
-      const u = x / size, v = y / size;
-      let c = bg;
-      // three stacked slabs
-      const slab = (top, h, l, r) => v >= top && v < top + h && u >= l && u < r;
-      if (slab(0.28, 0.14, 0.2, 0.8)) c = fg;
-      else if (slab(0.46, 0.14, 0.26, 0.74)) c = mid;
-      else if (slab(0.64, 0.14, 0.2, 0.8)) c = fg;
-      const o = y * (size * 4 + 1) + 1 + x * 4;
-      raw[o] = c[0]; raw[o + 1] = c[1]; raw[o + 2] = c[2]; raw[o + 3] = 255;
-    }
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 6;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+
+async function renderSquareIcon(emblemBuf, size, { background, fillRatio }) {
+  const inner = Math.round(size * fillRatio);
+  const resized = await sharp(emblemBuf)
+    .resize(inner, inner, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .toBuffer();
+  return sharp({
+    create: { width: size, height: size, channels: 4, background },
+  })
+    .composite([{ input: resized, gravity: 'center' }])
+    .png()
+    .toBuffer();
 }
-const out = path.join(__dirname, '..', 'public');
-fs.writeFileSync(path.join(out, 'icon-192.png'), png(192));
-fs.writeFileSync(path.join(out, 'icon-512.png'), png(512));
-console.log('icons written');
+
+async function main() {
+  const emblemBuf = await extractEmblem(srcPath);
+  const transparent = { r: 0, g: 0, b: 0, alpha: 0 };
+  const white = { r: 255, g: 255, b: 255, alpha: 1 };
+
+  const icoEntries = await Promise.all(
+    [16, 32, 48].map(async (size) => ({
+      size,
+      png: await renderSquareIcon(emblemBuf, size, { background: transparent, fillRatio: 0.92 }),
+    }))
+  );
+  fs.writeFileSync(path.join(root, 'app', 'favicon.ico'), buildIco(icoEntries));
+
+  const pub = path.join(root, 'public');
+  fs.writeFileSync(path.join(pub, 'apple-touch-icon.png'), await renderSquareIcon(emblemBuf, 180, { background: white, fillRatio: 0.78 }));
+  fs.writeFileSync(path.join(pub, 'icon-192.png'), await renderSquareIcon(emblemBuf, 192, { background: white, fillRatio: 0.78 }));
+  fs.writeFileSync(path.join(pub, 'icon-512.png'), await renderSquareIcon(emblemBuf, 512, { background: white, fillRatio: 0.78 }));
+  console.log('favicon.ico and PNG icons written');
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
