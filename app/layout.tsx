@@ -22,7 +22,7 @@ import { Employee } from '@/lib/models';
 export const metadata: Metadata = {
   title: 'Vipul Stone Suppliers – ERP',
   description: 'Basic ERP for Vipul Stone Suppliers, Bijoliya – daily work, machines, stock, sales, expenses and salary in one app.',
-  manifest: '/manifest.json',
+  manifest: '/manifest.json?v=2',
   icons: { apple: '/apple-touch-icon.png?v=2' },
 };
 

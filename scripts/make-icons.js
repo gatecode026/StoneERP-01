@@ -69,9 +69,9 @@ async function main() {
   fs.writeFileSync(path.join(root, 'app', 'favicon.ico'), buildIco(icoEntries));
 
   const pub = path.join(root, 'public');
-  fs.writeFileSync(path.join(pub, 'apple-touch-icon.png'), await renderSquareIcon(emblemBuf, 180, { background: white, fillRatio: 0.78 }));
-  fs.writeFileSync(path.join(pub, 'icon-192.png'), await renderSquareIcon(emblemBuf, 192, { background: white, fillRatio: 0.78 }));
-  fs.writeFileSync(path.join(pub, 'icon-512.png'), await renderSquareIcon(emblemBuf, 512, { background: white, fillRatio: 0.78 }));
+  fs.writeFileSync(path.join(pub, 'apple-touch-icon.png'), await renderSquareIcon(emblemBuf, 180, { background: white, fillRatio: 0.72 }));
+  fs.writeFileSync(path.join(pub, 'icon-192.png'), await renderSquareIcon(emblemBuf, 192, { background: white, fillRatio: 0.72 }));
+  fs.writeFileSync(path.join(pub, 'icon-512.png'), await renderSquareIcon(emblemBuf, 512, { background: white, fillRatio: 0.72 }));
   console.log('favicon.ico and PNG icons written');
 }
 

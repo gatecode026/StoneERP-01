@@ -5,7 +5,7 @@
  *  - writes are never touched here: the app's IndexedDB queue sends them later with idempotency keys
  * Private data never outlives the sign-in: the page tells us to wipe every cache on sign-out. */
 // Bump this on a release that must reach everyone at once: every cache of an older version (old screens and old data) is deleted when the new worker starts.
-const V = 'vss-v6';
+const V = 'vss-v7';
 const SHELL = V + '-shell';
 const PAGES = V + '-pages';
 const DATA = V + '-data';
@@ -41,7 +41,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  if (url.pathname.startsWith('/_next/static/') || /^\/(icon-|manifest)/.test(url.pathname)) {
+  if (url.pathname === '/manifest.json') {
+    e.respondWith(networkFirst(req, SHELL, 4000).catch(() => caches.open(SHELL).then((c) => c.match(req))));
+    return;
+  }
+  if (url.pathname.startsWith('/_next/static/') || /^\/icon-/.test(url.pathname)) {
     e.respondWith(caches.open(SHELL).then(async (c) => (await c.match(req)) || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; })));
     return;
   }

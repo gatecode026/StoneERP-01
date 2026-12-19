@@ -27,6 +27,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/:path*', headers: common },
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }, { key: 'Service-Worker-Allowed', value: '/' }] },
+      { source: '/manifest.json', headers: [{ key: 'Cache-Control', value: 'no-cache' }] },
       // /api responses default to `private, no-store`; lib/api/route.ts sets it (masters opt into ETag revalidation)
     ];
   },
