@@ -30,7 +30,7 @@ Everything below is served by the Next.js app under `/api`. All routes except `/
 &includeVoid=1       include cancelled records
 &<filter>=<value>    allow-listed filters (a comma list means "any of"); named filters such as
                      low=1 (stock below minimum), pending=1 (orders that still owe money), docs=missing,
-                     overdue=1 (tasks), exp=soon (papers), expiring=30 (vehicles), payable=1 (purchases)
+                     overdue=1 (tasks), exp=soon (papers), expiring=30 (vehicles), payable=1, paid=1 (purchases)
 ```
 
 Answer: `{ "data": [...], "nextCursor": "…" | null, "total"?: n, "page"?: n }`. Unknown keys (`name[$ne]=x`, `$where`, `a.b`), unlisted sort fields or fields, a bad cursor, or `page` together with `cursor` → `400`. Null values are omitted from rows. `GET /api/<resource>/<id>` returns one record.

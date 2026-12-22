@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, CheckSquare, ClipboardList, Cog, FolderKanban, HandCoins, Hourglass, IndianRupee, Landmark, Package, Receipt, Users } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CheckSquare, ClipboardList, FolderKanban, HandCoins, Hourglass, IndianRupee, Landmark, Package, Receipt, Users } from 'lucide-react';
 import { cx } from '@/components/ui';
 import { useApp } from '@/components/Providers';
 import { inr, inrShort, num } from '@/lib/format';
@@ -51,6 +51,29 @@ function Kpi({ icon: Icon, label, value, sub, href, tone = 'default', spark, spa
     </div>
   );
   return href ? <Link href={href} className="block group h-full">{body}</Link> : body;
+}
+
+/** Who owes us (debtors) and whom we owe (creditors), largest first. `rows` is null when the person may not see that side. */
+function Dues({ debtors, creditors }) {
+  const sides = [
+    { title: 'Debtors', rows: debtors, href: '/sales?tab=pending', tone: 'text-emerald-800' },
+    { title: 'Creditors', rows: creditors, href: '/purchases?tab=payable', tone: 'text-rose-700' },
+  ];
+  return (
+    <div className={cx('rounded-none border border-slate-300 bg-white h-full flex flex-col divide-y divide-slate-200', KPI_TOP_ACCENTS.default)}>
+      {sides.map((s) => (
+        <Link key={s.title} href={s.href} className="block flex-1 px-3.5 py-2.5 hover:bg-slate-50 transition-colors">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 leading-tight mb-1"><T>{s.title}</T></div>
+          {s.rows?.length ? s.rows.slice(0, 2).map((r) => (
+            <div key={r.id} className="flex justify-between gap-2 text-xs leading-5" title={`${r.name} · ${inr(r.amount)}`}>
+              <span className="truncate text-slate-700">{r.name}</span>
+              <b className={cx('shrink-0', s.tone)}>{inrShort(r.amount)}</b>
+            </div>
+          )) : <div className="text-xs text-slate-500 leading-5">{s.rows ? <T>No dues</T> : <T>No access</T>}</div>}
+        </Link>
+      ))}
+    </div>
+  );
 }
 
 function RangeTabs({ value, onChange }) {
@@ -238,16 +261,8 @@ export function OwnerHome({ data }) {
           tone={att?.unmarked ? 'amber' : 'stone'}
         />
 
-        {/* 3. Machine output */}
-        <Kpi
-          icon={Cog}
-          label="Machine output"
-          value={d.machines ? `${num(d.machines.totalSqft)} sq ft` : '0 sq ft'}
-          sub={d.machines ? <>{d.machines.idleHours}h idle · {d.machines.breakdowns?.length || 0} breakdowns</> : 'Production log'}
-          href="/machines"
-          spark={col(week, 'sqft')}
-          tone={d.machines?.breakdowns?.length ? 'red' : 'stone'}
-        />
+        {/* 3. Debtors and creditors */}
+        <Dues debtors={data.ageing?.topCustomers} creditors={data.creditors} />
 
         {/* 4. Daily task */}
         <Kpi

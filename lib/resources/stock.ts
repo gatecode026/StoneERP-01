@@ -140,7 +140,7 @@ export const purchases: ResourceDef = {
   listFields: ['date', 'supplierId', 'supplierName', 'itemId', 'itemName', 'qty', 'rate', 'gstPercent', 'total', 'paidAmount', 'outstanding', 'prevRate', 'billNo', 'payMode', 'dueDate', 'status', 'approvedBy', 'hasBill'],
   sortable: ['date', 'dueDate', 'createdAt', 'total'], defaultSort: '-date', searchFields: ['itemName', 'supplierName', 'billNo'],
   dateFields: ['date', 'dueDate'], filters: { supplierId: 'oid', itemId: 'oid', status: { enum: ['approved', 'pending', 'rejected'] }, billNo: 'string' },
-  named: { payable: (v) => (v === '1' ? { status: 'approved', outstanding: { $gt: 0 } } : {}) },
+  named: { payable: (v) => (v === '1' ? { status: 'approved', outstanding: { $gt: 0 } } : {}), paid: (v) => (v === '1' ? { status: 'approved', outstanding: { $lte: 0 } } : {}) },
   statFields: ['total', 'outstanding', 'paidAmount'],
   serverOnly: ['total', 'paidAmount', 'outstanding', 'prevRate', 'status', 'approvedBy', 'approvedAt', 'supplierName', 'itemName', 'stockMovementId', 'hasBill'],
   create: z.object({

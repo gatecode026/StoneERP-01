@@ -82,6 +82,18 @@ describe('every role gets its own home, in one request', () => {
     expect(past.series[29].date).toBe(addDays(today, -2));
     expect(past.series[29].balance).toBe(r.series[27].balance); // the same day, seen from either end
   });
+  it('the Owner home lists as creditors only suppliers with an approved unpaid bill', async () => {
+    expect((await get(who.owner)).json.creditors).toEqual([]); // the seeded bill still waits for approval
+    const sup = (await api.create(who.owner, 'suppliers', { name: 'Bundi Quarry' })).json;
+    const item = (await api.list(who.owner, 'stockitems')).json.data[0];
+    await api.create(who.owner, 'purchases', { supplierId: sup._id, itemId: item._id, qty: 10, rate: 100, billNo: 'X2' });
+    expect((await get(who.owner)).json.creditors).toMatchObject([{ name: 'Bundi Quarry', amount: 1000 }]);
+    // Purchases → Completed Orders asks for paid=1: only approved bills with nothing left to pay
+    await api.create(who.owner, 'purchases', { supplierId: sup._id, itemId: item._id, qty: 1, rate: 100, billNo: 'X3', paidNow: true });
+    const done = await api.list(who.owner, 'purchases', 'paid=1');
+    expect(done.status, JSON.stringify(done.json)).toBe(200);
+    expect(done.json.data.map((p: any) => p.billNo)).toEqual(['X3']);
+  });
   it('the Manager and Accountant homes do not carry the Owner graphs', async () => {
     for (const k of ['manager', 'accountant']) expect((await get(who[k])).json.series, k).toBeUndefined();
   });
