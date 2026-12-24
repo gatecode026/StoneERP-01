@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   Attendance, Block, Complaint, Customer, DailyReport, Dispatch, Employee, Expense, Machine, MachineEntry, Payment, Purchase, Repair, SafetyRecord,
-  SalarySheet, Sale, StockItem, StockMovement, Supplier, Task, VehicleTrip, Vehicle, CashEntry, CashClosing, Account,
+  SalarySheet, Sale, StockItem, StockMovement, Task, VehicleTrip, Vehicle, CashEntry, CashClosing, Account,
 } from '../models';
 import { fieldLevel, scopeFilter, type EffectivePerm } from '../perm/engine';
 import type { SessionUser } from '../auth/session';
@@ -12,6 +12,7 @@ import { computeReminders, computeYield } from './analytics';
 import { listPending } from './approvals';
 import { getRange } from '../rollup/dailySummary';
 import { stockSnapshot } from './stockSnapshot';
+import { duesSummary } from './dues';
 
 type U = Pick<SessionUser, 'id' | 'empCode'>;
 const sum = (a: any[], f: (x: any) => number) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
@@ -109,26 +110,19 @@ async function stockLevels(perm: EffectivePerm) {
 }
 const n0 = (v: unknown) => Number(v) || 0;
 
-/** The suppliers we owe the most. */
-async function topCreditors(perm: EffectivePerm) {
-  if (!perm.can('purchases', 'view')) return null;
-  const rows: any[] = await Supplier.find({ isVoid: false, outstanding: { $gt: 0 } }).sort({ outstanding: -1 }).limit(2).select('name outstanding').lean();
-  return rows.map((s) => ({ id: String(s._id), name: s.name, amount: s.outstanding }));
-}
-
 async function ownerHome(date: string, user: U, perm: EffectivePerm, settings: AppSettings) {
   // The daily rollup (one small document per day) is read ONCE for everything on this screen: the report (the day + the last week), the
   // today / yesterday cards and the 30-day graphs. It starts at once and every other query runs beside it.
   const rollup = getRange(addDays(date, -29), date > todayIST() ? date : todayIST());
   rollup.catch(() => undefined); // a failure surfaces through Promise.all below; this only stops an unhandled-rejection warning
-  const [report, rows, profit, ageingData, stockRows, creditors] = await Promise.all([
+  const [report, rows, profit, ageingData, stockRows, dues] = await Promise.all([
     buildDailyReport(date, user, perm, settings, rollup), rollup, profitSummary(perm, user, settings),
-    perm.can('sales', 'view') ? ageing(user, perm) : null, stockLevels(perm), topCreditors(perm),
+    perm.can('sales', 'view') ? ageing(user, perm) : null, stockLevels(perm), duesSummary(perm),
   ]);
   const byDay = (d: string) => daySnapshot(rows.find((r: any) => r._id === d));
   const balanceNow = report.cash ? n0(report.cash.inHand) + n0(report.cash.bank) : null;
   const series = await ownerSeries(date, perm, balanceNow, rows); // no database access: the rows are already here
-  return { kind: 'owner', date, report, compare: { today: byDay(date), yesterday: byDay(addDays(date, -1)) }, profit, series, ageing: ageingData, stockLevels: stockRows, creditors, denied: [] as string[] };
+  return { kind: 'owner', date, report, compare: { today: byDay(date), yesterday: byDay(addDays(date, -1)) }, profit, series, ageing: ageingData, stockLevels: stockRows, debtors: dues.debtors?.top ?? null, creditors: dues.creditors?.top ?? null, denied: [] as string[] };
 }
 
 // ------------------------------------------------------------------ MANAGER

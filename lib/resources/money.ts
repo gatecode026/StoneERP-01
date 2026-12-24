@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { z } from 'zod';
-import { AuditLog, CashClosing, CashEntry, ExpenseHead, Expense, PaperDoc } from '../models';
+import { AuditLog, CashClosing, CashEntry, Due, ExpenseHead, Expense, PaperDoc } from '../models';
 import type { ResourceDef } from '../api/resource';
 import { badRequest, confirmable, conflict } from '../errors';
 import { addDays, todayIST } from '../time';
@@ -133,6 +133,19 @@ export const cashclosings: ResourceDef = {
       return { ...input, date, systemBalance: sys, difference: diff, flagged: diff !== 0, confirmedBy: ctx.actor.name, note: input.note || (diff === 0 ? 'Closing cash confirmed' : 'Difference flagged to owner') };
     },
   },
+};
+
+// ------------------------------------------------------------------ debtors + creditors written down by hand
+const dueFields = { name: ruled('partyName', { required: true }), amount: posNum(1e9), date: dateStr.optional() };
+export const dues: ResourceDef = {
+  key: 'dues', model: Due, label: (d) => `${d.name} ${d.amount}`,
+  listFields: ['side', 'name', 'amount', 'date'],
+  sortable: ['amount', 'name', 'date', 'createdAt'], defaultSort: '-amount', searchFields: ['name'],
+  dateFields: ['date'], filters: { side: { enum: ['debtor', 'creditor'] }, date: 'date' },
+  statFields: ['amount'],
+  create: z.object({ side: enumOf(['debtor', 'creditor']), ...dueFields }).strict(),
+  update: z.object(dueFields).partial().strict(),
+  lifecycle: { prepareCreate: (_ctx, input) => ({ ...input, date: input.date ?? todayIST() }) },
 };
 
 // ------------------------------------------------------------------ papers + audit log

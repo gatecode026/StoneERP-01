@@ -59,5 +59,17 @@ export const CashClosing = defineModel(
   { indexes: [[{ date: 1 }, liveUnique()]] }
 );
 
+/** A debtor (owes us) or creditor (we owe) written down by hand. Dues from sales and purchase bills are not copied here. */
+export const Due = defineModel(
+  'Due',
+  {
+    side: { type: S, enum: ['debtor', 'creditor'], required: true },
+    name: { type: S, required: true, trim: true, maxlength: 160 },
+    amount: money({ required: true, min: 0.01 }),
+    date: dateStr({ required: true }),
+  },
+  { indexes: [[{ isVoid: 1, side: 1, amount: -1 }], [{ isVoid: 1, side: 1, date: 1, _id: 1 }]] }
+);
+
 /** Running balance per account ('cash', 'bank', 'petty:<userId>'). Changed only with $inc inside the transaction that writes the CashEntry. */
 export const Account = defineModel('Account', { _id: { type: S }, balance: { type: N, default: 0 }, label: S }, { noBase: true });

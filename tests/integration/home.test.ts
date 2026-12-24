@@ -6,6 +6,7 @@ import { Settings } from '@/lib/models';
 import { addDays, todayIST } from '@/lib/time';
 import * as home from '@/app/api/home/route';
 import * as orderRoute from '@/app/api/sales/[id]/order/route';
+import * as overview from '@/app/api/dues/overview/route';
 import * as outRoute from '@/app/api/dispatches/[id]/out/route';
 
 let db: Awaited<ReturnType<typeof useTestDb>>;
@@ -82,17 +83,34 @@ describe('every role gets its own home, in one request', () => {
     expect(past.series[29].date).toBe(addDays(today, -2));
     expect(past.series[29].balance).toBe(r.series[27].balance); // the same day, seen from either end
   });
-  it('the Owner home lists as creditors only suppliers with an approved unpaid bill', async () => {
-    expect((await get(who.owner)).json.creditors).toEqual([]); // the seeded bill still waits for approval
+  it('supplier bills do not appear in the Owner home creditors, and paid bills are listed as completed', async () => {
     const sup = (await api.create(who.owner, 'suppliers', { name: 'Bundi Quarry' })).json;
     const item = (await api.list(who.owner, 'stockitems')).json.data[0];
     await api.create(who.owner, 'purchases', { supplierId: sup._id, itemId: item._id, qty: 10, rate: 100, billNo: 'X2' });
-    expect((await get(who.owner)).json.creditors).toMatchObject([{ name: 'Bundi Quarry', amount: 1000 }]);
+    expect((await get(who.owner)).json.creditors).toEqual([]); // only the Debtors / Creditors section feeds the card
     // Purchases → Completed Orders asks for paid=1: only approved bills with nothing left to pay
     await api.create(who.owner, 'purchases', { supplierId: sup._id, itemId: item._id, qty: 1, rate: 100, billNo: 'X3', paidNow: true });
     const done = await api.list(who.owner, 'purchases', 'paid=1');
     expect(done.status, JSON.stringify(done.json)).toBe(200);
     expect(done.json.data.map((p: any) => p.billNo)).toEqual(['X3']);
+  });
+  it('debtors and creditors written by hand can be added, changed and deleted, and reach the Owner home', async () => {
+    const d = (await api.create(who.owner, 'dues', { side: 'debtor', name: 'Mohan Lal', amount: 900000 })).json;
+    expect(d).toMatchObject({ name: 'Mohan Lal', amount: 900000, date: today });
+    await api.create(who.accountant, 'dues', { side: 'creditor', name: 'Shyam Transport', amount: 500000 });
+    let r = (await get(who.owner)).json;
+    expect(r.debtors[0]).toMatchObject({ name: 'Mohan Lal', amount: 900000 });
+    expect(r.creditors[0]).toMatchObject({ name: 'Shyam Transport', amount: 500000 });
+    expect((await api.patch(who.owner, 'dues', d._id, { amount: 950000 })).status).toBe(200);
+    expect((await get(who.owner)).json.debtors[0].amount).toBe(950000);
+    const sum = (await call(who.owner, overview.GET as never, '/api/dues/overview')).json;
+    expect(sum.debtors.total).toBe(950000); // only what was added here
+    expect((await api.void(who.owner, 'dues', d._id)).status).toBe(200);
+    r = (await get(who.owner)).json;
+    expect(r.debtors.map((x: any) => x.name)).not.toContain('Mohan Lal');
+    expect((await api.create(who.owner, 'dues', { side: 'debtor', name: 'Zero', amount: 0 })).status).toBe(400);
+    expect((await api.create(who.salesperson, 'dues', { side: 'debtor', name: 'No Right', amount: 5 })).status).toBe(403);
+    expect((await call(who.worker, overview.GET as never, '/api/dues/overview')).status).toBe(403);
   });
   it('the Manager and Accountant homes do not carry the Owner graphs', async () => {
     for (const k of ['manager', 'accountant']) expect((await get(who[k])).json.series, k).toBeUndefined();

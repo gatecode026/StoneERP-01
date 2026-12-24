@@ -41,7 +41,7 @@ const MANAGER = parse({
   stockitems: 'v* c* e* x* o*', stockmovements: 'v* c* e* x* o*', stockcounts: 'v* c* e* a* o*', suppliers: 'v* c* e* x* o*', purchases: ALL_STAR,
   stocktools: 'v* c* e* x* o*', stockmaterials: 'v* c* e* x* o*', stockmachinery: 'v* c* e* x* o*',
   customers: 'v* c* e* x* o*', sales: ALL_STAR, invoices: 'v* c* o*', payments: 'v* c* e* x* o*', dispatches: ALL_STAR, complaints: 'v* c* e* x* o*',
-  expenses: ALL_STAR, expenseheads: 'v* c* e*', cashentries: 'v* c* e* o*', cashclosings: 'v* c* o*', accounts: 'v*', pettycash: 'v* c*',
+  expenses: ALL_STAR, expenseheads: 'v* c* e*', cashentries: 'v* c* e* o*', cashclosings: 'v* c* o*', accounts: 'v*', pettycash: 'v* c*', dues: 'v* c* e* x* o*',
   reminders: 'v*', dashboard: 'v*', reports: 'v* o*', profit: 'v* o*', auditlogs: 'v* o*', notifications: 'v*', // Important papers: not by default (PDF Part 18) — the Owner can allow it per person
 });
 
@@ -51,7 +51,7 @@ const ACCOUNTANT = parse({
   vehicles: 'v*', stockitems: 'v* o*', stockmovements: 'v* o*', stocktools: 'v* o*', stockmaterials: 'v* o*', stockmachinery: 'v* o*', suppliers: 'v* c* e* x* o*', purchases: 'v* c* e* x* o*',
   customers: 'v* c* e* x* o*', sales: 'v* c* e* x* o*', invoices: 'v* c* o*', payments: 'v* c* e* x* o*', dispatches: 'v* o*', complaints: 'v* o*',
   expenses: 'v* c* e* x* o*', expenseheads: 'v* c* e*', cashentries: 'v* c* e* x* o*', cashclosings: 'v* c* o*', accounts: 'v*', pettycash: 'v* c*',
-  documents: 'v* c* e* x* o*', reminders: 'v*', dashboard: 'v*', reports: 'v* o*', profit: 'v* o*', notifications: 'v*',
+  documents: 'v* c* e* x* o*', dues: 'v* c* e* x* o*', reminders: 'v*', dashboard: 'v*', reports: 'v* o*', profit: 'v* o*', notifications: 'v*',
 });
 
 const SUPERVISOR = parse(withOwn({

@@ -56,8 +56,8 @@ function Kpi({ icon: Icon, label, value, sub, href, tone = 'default', spark, spa
 /** Who owes us (debtors) and whom we owe (creditors), largest first. `rows` is null when the person may not see that side. */
 function Dues({ debtors, creditors }) {
   const sides = [
-    { title: 'Debtors', rows: debtors, href: '/sales?tab=pending', tone: 'text-emerald-800' },
-    { title: 'Creditors', rows: creditors, href: '/purchases?tab=payable', tone: 'text-rose-700' },
+    { title: 'Debtors', rows: debtors, href: '/dues?tab=debtors', tone: 'text-emerald-800' },
+    { title: 'Creditors', rows: creditors, href: '/dues?tab=creditors', tone: 'text-rose-700' },
   ];
   return (
     <div className={cx('rounded-none border border-slate-300 bg-white h-full flex flex-col divide-y divide-slate-200', KPI_TOP_ACCENTS.default)}>
@@ -262,7 +262,7 @@ export function OwnerHome({ data }) {
         />
 
         {/* 3. Debtors and creditors */}
-        <Dues debtors={data.ageing?.topCustomers} creditors={data.creditors} />
+        <Dues debtors={data.debtors} creditors={data.creditors} />
 
         {/* 4. Daily task */}
         <Kpi

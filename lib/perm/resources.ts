@@ -140,6 +140,7 @@ export const RESOURCES = {
   expenseheads: { label: { en: 'Expense heads', hi: 'खर्च के मद' }, group: 'money', part: 6, model: true, actions: ['view', 'create', 'edit', 'void'] },
   cashentries: { label: { en: 'Cash book', hi: 'कैश बुक' }, group: 'money', part: 14, model: true, actions: CRUD },
   cashclosings: { label: { en: 'Closing cash', hi: 'क्लोजिंग कैश' }, group: 'money', part: 14, model: true, actions: ['view', 'create', 'export'] },
+  dues: { label: { en: 'Debtors / Creditors', hi: 'देनदार / लेनदार' }, group: 'money', part: 14, model: true, actions: CRUD },
   accounts: { label: { en: 'Cash & bank balance', hi: 'नकद और बैंक बैलेंस' }, group: 'money', part: 14, actions: VIEW },
   pettycash: { label: { en: 'Petty cash', hi: 'छोटा नकद' }, group: 'money', part: 6, actions: ['view', 'create'], own: [{ field: 'userId', value: 'userId' }] },
 

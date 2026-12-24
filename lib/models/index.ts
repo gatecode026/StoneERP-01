@@ -5,7 +5,7 @@ import { Machine, MachineEntry, Block, Royalty, Repair, Vehicle, VehicleTrip, Tr
 import { Project } from './projects';
 import { StockItem, StockMovement, StockCount, Supplier, Purchase, StockTool, StockMaterial, StockMachinery } from './stock';
 import { Customer, Sale, Payment, Dispatch, Complaint } from './sales';
-import { Expense, ExpenseHead, CashEntry, CashClosing, Account } from './money';
+import { Expense, ExpenseHead, CashEntry, CashClosing, Account, Due } from './money';
 import { PaperDoc, AuditLog, Counter, RolePermission, IdempotencyKey } from './system';
 import type { AnyModel } from './_base';
 
@@ -56,6 +56,7 @@ export const MODELS: Record<string, AnyModel> = {
   expenseheads: ExpenseHead,
   cashentries: CashEntry,
   cashclosings: CashClosing,
+  dues: Due,
   documents: PaperDoc,
   auditlogs: AuditLog,
 };

@@ -15,7 +15,7 @@ export const DEFS: Partial<Record<Resource, ResourceDef>> = {
   repairs: production.repairs, vehicles: production.vehicles, vehicletrips: production.vehicletrips,
   stockitems: stock.stockitems, stockmovements: stock.stockmovements, stockcounts: stock.stockcounts, stocktools: stock.stocktools, stockmaterials: stock.stockmaterials, stockmachinery: stock.stockmachinery, suppliers: stock.suppliers, purchases: stock.purchases,
   customers: selling.customers, sales: selling.sales, payments: selling.payments, dispatches: selling.dispatches, complaints: selling.complaints,
-  expenses: money.expenses, expenseheads: money.expenseheads, cashentries: money.cashentries, cashclosings: money.cashclosings,
+  expenses: money.expenses, expenseheads: money.expenseheads, cashentries: money.cashentries, cashclosings: money.cashclosings, dues: money.dues,
   documents: money.documents, auditlogs: money.auditlogs,
 };
 export const defFor = (key: string): ResourceDef | undefined => (Object.prototype.hasOwnProperty.call(DEFS, key) ? DEFS[key as Resource] : undefined);
