@@ -6,7 +6,7 @@ import { toQuery, useNumberedList } from '@/lib/usePaged';
 import { fmtDateTime } from '@/lib/format';
 
 // record types worth filtering by (indexed on the server: model + time)
-const MODELS = ['employees', 'attendance', 'dailyreports', 'sales', 'payments', 'dispatches', 'expenses', 'purchases', 'stockitems', 'stockmovements', 'cashentries', 'cashclosings', 'dues', 'salarysheets', 'advances', 'leaves', 'users', 'roles'];
+const MODELS = ['employees', 'attendance', 'dailyreports', 'sales', 'payments', 'dispatches', 'truckentries', 'expenses', 'purchases', 'stockitems', 'stockmovements', 'cashentries', 'cashclosings', 'dues', 'salarysheets', 'advances', 'leaves', 'users', 'roles'];
 
 export default function AuditPage() {
   const { t, tr, can } = useApp();

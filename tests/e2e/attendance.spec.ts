@@ -96,12 +96,12 @@ test('Owner: Settings has shifts, weekly off and holidays, and a change is kept'
 test.describe('on a computer the day is a ledger table', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('one row per person with shift, punch in / out, hours, overtime, status, source and actions', async ({ page }) => {
+  test('one row per person with shift, punch in / out, days and wages of the month, status and actions', async ({ page }) => {
     await signIn(page, 'owner');
     const set = await page.request.post('/api/attendance/fix', { headers: SAME_ORIGIN, data: { empCode: 'E301', date: yesterday, inAt: `${yesterday}T09:08`, outAt: `${yesterday}T19:05`, reason: 'Entered for the test' } });
     expect([200, 400], await set.text()).toContain(set.status()); // 400 when an earlier test already set the same times
     await page.goto(`/attendance?date=${yesterday}`);
-    for (const h of ['Employee', 'Shift', 'Punch in', 'Punch out', 'Worked', 'Overtime', 'Status', 'Source', 'Actions']) await expect(page.getByRole('columnheader', { name: h, exact: true })).toBeVisible();
+    for (const h of ['Employee', 'Shift', 'Punch in', 'Punch out', 'Present', 'Wages', 'Status', 'Actions']) await expect(page.getByRole('columnheader', { name: h, exact: true })).toBeVisible();
     await expect(page.getByText(/\d+ records/)).toBeVisible();
     const row = page.locator('tr', { hasText: 'E2E worker' });
     await expect(row).toBeVisible();
@@ -117,6 +117,20 @@ test.describe('on a computer the day is a ledger table', () => {
     await page.getByRole('menuitem', { name: 'Mark Absent' }).click();
     await expect(sup.locator('td').nth(6)).toContainText('Absent');
     await page.screenshot({ path: 'test-results/attendance-ledger.png' });
+
+    // clicking the person opens the month's money; an advance is taken off it
+    await row.getByRole('button', { name: /E2E worker/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Wages earned')).toBeVisible();
+    await dialog.locator('#adv-amount').fill('500');
+    await dialog.getByRole('button', { name: 'Give advance' }).click();
+    await expect(dialog.getByText('− ₹500')).toBeVisible({ timeout: 60_000 }); // the dev server compiles the route on first use
+    await expect(dialog.getByRole('button', { name: 'Cancel advance' })).toBeVisible();
+    await page.screenshot({ path: 'test-results/attendance-advance.png' });
+    await page.setViewportSize({ width: 375, height: 780 });
+    await page.screenshot({ path: 'test-results/attendance-advance-phone.png' });
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await page.screenshot({ path: 'test-results/attendance-phone.png' });
   });
 });
 

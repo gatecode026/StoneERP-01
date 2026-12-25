@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { z } from 'zod';
-import { Complaint, Customer, Dispatch, Payment, Sale, StockItem } from '../models';
+import { Complaint, Customer, Dispatch, Payment, Sale, StockItem, TruckEntry } from '../models';
 import type { ResourceDef } from '../api/resource';
 import { badRequest, confirmable, conflict, forbidden } from '../errors';
 import { canonicalState, computeTotals, stateOfGstin, taxTypeFor } from '../gst';
@@ -431,3 +431,17 @@ export const complaints: ResourceDef = {
 
 void forbidden;
 void StockItem;
+
+// ------------------------------------------------------------------ truck entries written down by hand
+const truckEntryFields = {
+  date: dateStr, truckNo: ruled('truckNo', { required: true }), driverName: ruled('name').optional(), driverMobile: ruled('mobile').optional(),
+  transporter: ruled('partyName').optional(), km: num(0, 1e6).optional(), perTonCost: num(0, 1e7).optional(), totalAmount: num(0, 1e9).optional(), address: text(500).optional(),
+};
+export const truckentries: ResourceDef = {
+  key: 'truckentries', model: TruckEntry, label: (d) => `${d.truckNo} ${d.date}`,
+  listFields: ['date', 'truckNo', 'driverName', 'driverMobile', 'transporter', 'km', 'perTonCost', 'totalAmount', 'address'],
+  sortable: ['date', 'createdAt', 'totalAmount'], defaultSort: '-date', searchFields: ['truckNo', 'driverName', 'transporter', 'address'],
+  dateFields: ['date'], filters: { date: 'date' },
+  create: z.object(truckEntryFields).strict(),
+  update: z.object(truckEntryFields).partial().strict(),
+};

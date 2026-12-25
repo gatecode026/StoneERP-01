@@ -1,7 +1,7 @@
 import './auth';
 import './settings';
 import { Employee, Attendance, DailyReport, Leave, Advance, SalarySheet, PerfRemark, SafetyRecord, Task } from './people';
-import { Machine, MachineEntry, Block, Royalty, Repair, Vehicle, VehicleTrip, TruckTrip } from './production';
+import { Machine, MachineEntry, Block, Royalty, Repair, Vehicle, VehicleTrip, TruckTrip, TruckEntry } from './production';
 import { Project } from './projects';
 import { StockItem, StockMovement, StockCount, Supplier, Purchase, StockTool, StockMaterial, StockMachinery } from './stock';
 import { Customer, Sale, Payment, Dispatch, Complaint } from './sales';
@@ -57,6 +57,7 @@ export const MODELS: Record<string, AnyModel> = {
   cashentries: CashEntry,
   cashclosings: CashClosing,
   dues: Due,
+  truckentries: TruckEntry,
   documents: PaperDoc,
   auditlogs: AuditLog,
 };

@@ -14,7 +14,7 @@ export const DEFS: Partial<Record<Resource, ResourceDef>> = {
   machines: production.machines, machineentries: production.machineentries, blocks: production.blocks, royalties: production.royalties,
   repairs: production.repairs, vehicles: production.vehicles, vehicletrips: production.vehicletrips,
   stockitems: stock.stockitems, stockmovements: stock.stockmovements, stockcounts: stock.stockcounts, stocktools: stock.stocktools, stockmaterials: stock.stockmaterials, stockmachinery: stock.stockmachinery, suppliers: stock.suppliers, purchases: stock.purchases,
-  customers: selling.customers, sales: selling.sales, payments: selling.payments, dispatches: selling.dispatches, complaints: selling.complaints,
+  customers: selling.customers, sales: selling.sales, payments: selling.payments, dispatches: selling.dispatches, truckentries: selling.truckentries, complaints: selling.complaints,
   expenses: money.expenses, expenseheads: money.expenseheads, cashentries: money.cashentries, cashclosings: money.cashclosings, dues: money.dues,
   documents: money.documents, auditlogs: money.auditlogs,
 };

@@ -127,6 +127,7 @@ export const RESOURCES = {
     own: [{ field: 'salespersonUserId', value: 'userId' }], team: [{ field: 'salespersonUserId', in: 'userIds' }] },
   payments: { label: { en: 'Payments received', hi: 'प्राप्त भुगतान' }, group: 'selling', part: 5, model: true, actions: CRUD,
     own: [{ field: 'receivedById', value: 'userId' }], team: [{ field: 'receivedById', in: 'userIds' }] },
+  truckentries: { label: { en: 'Truck entries', hi: 'ट्रक एंट्री' }, group: 'selling', part: 12, model: true, actions: CRUD },
   dispatches: { label: { en: 'Dispatch & gate pass', hi: 'डिस्पैच और गेट पास' }, group: 'selling', part: 12, model: true, actions: ALL_A,
     own: [{ field: 'salespersonUserId', value: 'userId' }, { field: 'createdById', value: 'userId' }],
     team: [{ field: 'salespersonUserId', in: 'userIds' }, { field: 'createdById', in: 'userIds' }] },

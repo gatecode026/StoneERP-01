@@ -3,15 +3,16 @@ import ImportData from '@/components/ImportData';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import toast from '@/lib/toast';
-import { Check, X, Pencil, RotateCcw, LogIn, LogOut } from 'lucide-react';
+import { Check, X, Pencil, RotateCcw, LogIn, LogOut, IndianRupee } from 'lucide-react';
 import { useApp, useFetch } from '@/components/Providers';
 import { RoleGuard, PageHeader, Tabs, SearchBox, SkeletonList, Badge, StatCard, Empty, DataList, Pager, ExportBtn, ActionMenu, cx } from '@/components/ui';
 import { useDebounced, useNumberedList } from '@/lib/usePaged';
 import CrudPage from '@/components/CrudPage';
 import { submit, api } from '@/lib/client';
 import { scopeOf } from '@/lib/clientPerm';
-import { todayISO, fmtDate, monthOf, fmtClock, fmtDuration } from '@/lib/format';
+import { todayISO, fmtDate, monthOf, fmtClock, fmtDuration, inr } from '@/lib/format';
 import FixSheet from '@/components/attendance/FixSheet';
+import WagesSheet from '@/components/attendance/WagesSheet';
 import OvertimeTab from '@/components/attendance/OvertimeTab';
 import EmployeeMonthTab from '@/components/attendance/EmployeeMonthTab';
 import T from '@/components/T';
@@ -34,16 +35,6 @@ function OtBadge({ m, compact }) {
   return <Badge tone={tone}><T vars={{ n: fmtDuration(shown) }}>{text}</T></Badge>;
 }
 
-function fmtLate(mins) {
-  const m = Math.round(Number(mins) || 0);
-  if (m <= 0) return '';
-  const h = Math.floor(m / 60);
-  const rem = m % 60;
-  if (!h) return `${rem}min`;
-  if (!rem) return `${h}h`;
-  return `${h}h${rem}min`;
-}
-
 // what a person's day looks like: In, Out, hours, lateness, overtime, and anything that needs attention
 function PunchLine({ m }) {
   if (!m.inAt) return null;
@@ -52,7 +43,6 @@ function PunchLine({ m }) {
       <span><T>In</T> <b>{fmtClock(m.inAt)}</b></span>
       <span><T>Out</T> <b>{m.outAt ? fmtClock(m.outAt) : '—'}</b></span>
       {m.workedMinutes > 0 && <span>{fmtDuration(m.workedMinutes)}</span>}
-      {m.late && <Badge tone="red"><T vars={{ n: fmtLate(m.lateMinutes) }}>{'Late {n}'}</T></Badge>}
       {m.otMinutes > 0 && <OtBadge m={m} />}
       {m.corrected && <Badge tone="blue"><T>corrected</T></Badge>}
       {m.open && <Badge tone="red"><T>Out missing</T></Badge>}
@@ -89,6 +79,12 @@ export default function AttendancePage() {
   const todayNext = !todayRow?.inAt ? 'In' : !todayRow?.outAt ? 'Out' : null;
   const [over, setOver] = useState({}); // marks tapped on this screen, shown at once (optimistic)
   const canMark = canMarkOthers;
+  // days worked and wages of the chosen date's month, for the people on this page (money only comes back to those who may see salaries)
+  const codes = sheet.rows.map((r) => r.empCode).join(',');
+  const wages = useFetch(!ownOnly && codes ? `/api/attendance/wages?month=${monthOf(date)}&codes=${encodeURIComponent(codes)}` : null);
+  const showMoney = can('salarysheets', 'view');
+  const monthInfo = (code) => (wages.data?.month === monthOf(date) ? wages.data.rows?.[code] : undefined);
+  const [person, setPerson] = useState(null);
 
   useEffect(() => { setOver({}); }, [sheet.rows, date]);
   const view = (e) => ({ ...e, ...(over[e.empCode] || {}) });
@@ -105,6 +101,7 @@ export default function AttendancePage() {
     try {
       await submit('/api/attendance', { date: targetDate, empCode: code, state }, { label: trNow('Attendance {n}', { n: name }) });
       att.reload?.();
+      wages.reload();
     } catch (err) { toast.error(err.message); setOver((m) => { const n = { ...m }; if (prev) n[code] = prev; else delete n[code]; return n; }); }
   }
   // Punch In / Out for somebody (the same thing the biometric machine will send): for testing until the machine is connected
@@ -116,7 +113,7 @@ export default function AttendancePage() {
     try {
       const r = await api('/api/punches', { method: 'POST', body: { empCode: code } });
       toast.success(r.ignored ? 'Already punched a moment ago' : r.type === 'in' ? trNow('{n} punched in', { n: name }) : trNow('{n} punched out', { n: name }));
-      sheet.reload?.(); ot.reload?.(); att.reload?.();
+      sheet.reload?.(); ot.reload?.(); att.reload?.(); wages.reload();
     } catch (err) { toast.error(err.message); }
     setBusyRow('');
   }
@@ -181,6 +178,14 @@ export default function AttendancePage() {
 
   const getAttendanceRowActions = (r, m, next, showPunch, busy) => {
     const items = [];
+    if (showMoney || can('advances', 'create')) {
+      items.push({
+        key: 'wages',
+        label: tr(can('advances', 'create') ? 'Give advance' : 'Wages this month'),
+        icon: <IndianRupee size={15} className="text-terra" />,
+        onClick: () => setPerson(r),
+      });
+    }
     if (showPunch) {
       items.push({
         key: 'punch',
@@ -383,7 +388,11 @@ export default function AttendancePage() {
                 return (
                   <div key={e.empCode} className={cx('card p-3 cv-auto', !m.state && !dayOff && 'border-amber-300', m.open && 'border-red-300')}>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="min-w-0"><div className="font-semibold text-sm truncate">{e.name}</div><div className="text-[11px] text-char-500">{e.job} · {e.empCode}{e.shiftName ? ` · ${e.shiftName}` : ''}</div></div>
+                      <button type="button" className="min-w-0 text-left bg-transparent border-0 p-0" onClick={() => setPerson(e)}>
+                        <div className="font-semibold text-sm truncate underline decoration-dotted underline-offset-2">{e.name}</div>
+                        <div className="text-[11px] text-char-500">{e.job} · {e.empCode}{e.shiftName ? ` · ${e.shiftName}` : ''}</div>
+                        {monthInfo(e.empCode) && <div className="text-xs text-char-700"><T vars={{ n: monthInfo(e.empCode).daysPresent }}>{'Present: {n}'}</T>{showMoney && monthInfo(e.empCode).wages != null ? ` · ${inr(monthInfo(e.empCode).wages)}` : ''}</div>}
+                      </button>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {m.state && !(canMark && r.markable) && <Badge tone={TONE[m.state] || 'green'}>{STATES.find((x) => x.v === m.state)?.label || m.state}</Badge>}
                         {!m.state && <Badge tone={dayOff ? 'gray' : 'amber'}><T>{dayOff ? 'Off' : 'not marked'}</T></Badge>}
@@ -419,7 +428,7 @@ export default function AttendancePage() {
                 <thead>
                   <tr>
                     <th className="th"><T>Employee</T></th><th className="th"><T>Shift</T></th><th className="th"><T>Punch in</T></th><th className="th"><T>Punch out</T></th>
-                    <th className="th text-right"><T>Worked</T></th><th className="th"><T>Overtime</T></th><th className="th"><T>Status</T></th><th className="th"><T>Source</T></th><th className="th w-px"><T>Actions</T></th>
+                    <th className="th"><T>Present</T></th>{showMoney && <th className="th"><T>Wages</T></th>}<th className="th"><T>Status</T></th><th className="th w-px"><T>Actions</T></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -430,27 +439,27 @@ export default function AttendancePage() {
                     const busy = busyRow === r.empCode;
                     return (
                       <tr key={r.empCode} className={cx('hover:bg-sand-50', m.open && 'bg-red-50/40')}>
-                        <td className="td whitespace-nowrap"><div className="font-semibold">{r.name}</div><div className="text-xs text-char-500">{r.empCode} · {r.job}</div></td>
-                        <td className="td">{r.shiftName || '—'}</td>
-                        <td className="td whitespace-nowrap">{m.inAt ? <><b>{fmtClock(m.inAt)}</b>{m.late && <Badge tone="red"><T vars={{ n: fmtLate(m.lateMinutes) }}>{'Late {n}'}</T></Badge>}</> : <span className="text-char-300">—</span>}</td>
-                        <td className="td whitespace-nowrap">{m.outAt ? <b>{fmtClock(m.outAt)}</b> : m.open ? <Badge tone="red"><T>Out missing</T></Badge> : <span className="text-char-300">—</span>}</td>
-                        <td className="td whitespace-nowrap text-right">{m.workedMinutes > 0 ? fmtDuration(m.workedMinutes) : <span className="text-char-300">—</span>}</td>
                         <td className="td whitespace-nowrap">
-                          {m.otMinutes > 0 ? (
-                            <div className="flex items-center gap-1.5">
-                              <OtBadge m={m} compact />
-                              {r.canDecideOt && (m.otStatus === 'pending' ? <>
-                                <button className="icon-btn text-emerald-700" disabled={busy} onClick={() => decideOt(r, 'approve')} title={tr('Approve overtime')} aria-label={tr('Approve overtime')}><Check size={15} /></button>
-                                <button className="icon-btn text-red-600" disabled={busy} onClick={() => decideOt(r, 'reject')} title={tr('Reject')} aria-label={tr('Reject')}><X size={15} /></button>
-                              </> : <button className="icon-btn" disabled={busy} onClick={() => decideOt(r, 'reopen')} title={tr('Reopen overtime decision')} aria-label={tr('Reopen overtime decision')}><RotateCcw size={14} /></button>)}
-                            </div>
-                          ) : <span className="text-char-300">—</span>}
+                          <button type="button" className="text-left bg-transparent border-0 p-0 hover:text-terra" onClick={() => setPerson(r)}>
+                            <div className="font-semibold underline decoration-dotted underline-offset-2">{r.name}</div><div className="text-xs text-char-500">{r.empCode} · {r.job}</div>
+                          </button>
                         </td>
+                        <td className="td">{r.shiftName || '—'}</td>
+                        <td className="td whitespace-nowrap">{m.inAt ? <><b>{fmtClock(m.inAt)}</b></> : <span className="text-char-300">—</span>}</td>
+                        <td className="td whitespace-nowrap">{m.outAt ? <b>{fmtClock(m.outAt)}</b> : m.open ? <Badge tone="red"><T>Out missing</T></Badge> : <span className="text-char-300">—</span>}</td>
+                        <td className="td whitespace-nowrap">{monthInfo(r.empCode) ? <b>{monthInfo(r.empCode).daysPresent}</b> : <span className="text-char-300">{wages.loading ? '…' : '—'}</span>}</td>
+                        {showMoney && (
+                          <td className="td whitespace-nowrap">
+                            {monthInfo(r.empCode)?.wages != null ? <>
+                              <b>{inr(monthInfo(r.empCode).wages)}</b>
+                              {monthInfo(r.empCode).advanceCut > 0 && <div className="text-[11px] text-char-500"><T vars={{ n: inr(monthInfo(r.empCode).net) }}>{'To pay {n}'}</T></div>}
+                            </> : <span className="text-char-300">{wages.loading ? '…' : '—'}</span>}
+                          </td>
+                        )}
                         <td className="td whitespace-nowrap">
                           {m.state ? <Badge tone={TONE[m.state] || 'green'}>{STATES.find((x) => x.v === m.state)?.label || m.state}</Badge> : <Badge tone={dayOff ? 'gray' : 'amber'}><T>{dayOff ? 'Off' : 'Not marked'}</T></Badge>}
                           {m.corrected && <> <Badge tone="blue"><T>corrected</T></Badge></>}
                         </td>
-                        <td className="td whitespace-nowrap text-xs text-char-700">{m.method ? (m.method === 'app' ? <T>App</T> : m.method === 'biometric' ? <T>Biometric</T> : <T>Manual</T>) : <span className="text-char-300">—</span>}</td>
                         <td className="td whitespace-nowrap text-right w-px" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1">
                             {r.fixable && (
@@ -464,7 +473,7 @@ export default function AttendancePage() {
                       </tr>
                     );
                   })}
-                  {!sheet.rows.length && <tr><td className="td text-center text-char-500" colSpan={9}><T>No employees found</T></td></tr>}
+                  {!sheet.rows.length && <tr><td className="td text-center text-char-500" colSpan={showMoney ? 8 : 7}><T>No employees found</T></td></tr>}
                 </tbody>
               </table>
             </div>
@@ -474,7 +483,9 @@ export default function AttendancePage() {
         </>
       )}
 
-      <FixSheet row={fix} date={fix?.date || date} onClose={() => setFix(null)} onSaved={() => { setFix(null); sheet.reload?.(); ot.reload?.(); att.reload?.(); }} />
+      {wages.error && !ownOnly && showMark && <div role="alert" className="card p-3 mt-3 text-red-600 text-sm">{wages.error.message}</div>}
+      <WagesSheet key={person?.empCode ?? ''} person={person} month={monthOf(date)} info={person ? monthInfo(person.empCode) : undefined} money={showMoney} onClose={() => setPerson(null)} onChanged={() => wages.reload()} />
+      <FixSheet row={fix} date={fix?.date || date} onClose={() => setFix(null)} onSaved={() => { setFix(null); sheet.reload?.(); ot.reload?.(); att.reload?.(); wages.reload(); }} />
 
       {leavesOn && tab === 'leaves' && (
         <CrudPage model="leaves" title="Leave requests" label="Leave request" subtitle={leaveOwn ? 'Apply for leave and see your requests' : 'Requests from your team'} headerExtra={canImportLeaves && <ImportData resource="leaves" perm="leaves" noun="leave requests" />} addLabel={leaveOwn ? 'Apply for leave' : undefined} canEdit={(r) => r.status === 'pending'} sort="-createdAt" searchKeys={['empName', 'reason']}

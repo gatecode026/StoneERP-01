@@ -220,3 +220,20 @@ export const TruckTrip = defineModel(
     ],
   }
 );
+
+/** One trip of a hired or own truck, written down by hand on the Dispatch screen. */
+export const TruckEntry = defineModel(
+  'TruckEntry',
+  {
+    date: dateStr({ required: true }),
+    truckNo: { type: S, required: true, uppercase: true, trim: true },
+    driverName: { type: S, maxlength: 120 },
+    driverMobile: { type: S, maxlength: 15 },
+    transporter: { type: S, maxlength: 160 },
+    km: { type: N, min: 0 },
+    perTonCost: money({ min: 0 }),
+    totalAmount: money({ min: 0 }),
+    address: { type: S, maxlength: 500 },
+  },
+  { indexes: [[{ isVoid: 1, date: -1 }]] }
+);
