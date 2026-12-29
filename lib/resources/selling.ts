@@ -435,11 +435,11 @@ void StockItem;
 // ------------------------------------------------------------------ truck entries written down by hand
 const truckEntryFields = {
   date: dateStr, truckNo: ruled('truckNo', { required: true }), driverName: ruled('name').optional(), driverMobile: ruled('mobile').optional(),
-  transporter: ruled('partyName').optional(), km: num(0, 1e6).optional(), perTonCost: num(0, 1e7).optional(), totalAmount: num(0, 1e9).optional(), address: text(500).optional(),
+  transporter: ruled('partyName').optional(), km: num(0, 1e6).optional(), tons: num(0, 1e5).optional(), perTonCost: num(0, 1e7).optional(), totalAmount: num(0, 1e9).optional(), address: text(500).optional(),
 };
 export const truckentries: ResourceDef = {
   key: 'truckentries', model: TruckEntry, label: (d) => `${d.truckNo} ${d.date}`,
-  listFields: ['date', 'truckNo', 'driverName', 'driverMobile', 'transporter', 'km', 'perTonCost', 'totalAmount', 'address'],
+  listFields: ['date', 'truckNo', 'driverName', 'driverMobile', 'transporter', 'km', 'tons', 'perTonCost', 'totalAmount', 'address'],
   sortable: ['date', 'createdAt', 'totalAmount'], defaultSort: '-date', searchFields: ['truckNo', 'driverName', 'transporter', 'address'],
   dateFields: ['date'], filters: { date: 'date' },
   create: z.object(truckEntryFields).strict(),

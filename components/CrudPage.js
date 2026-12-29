@@ -380,7 +380,7 @@ export async function saveWithConfirm(path, body, opts) {
 const same = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
 
 export default function CrudPage({
-  model, title, subtitle, fields, columns, filters = [], defaults = {}, baseQuery = {}, sort, sortOptions, facets, pagination = 25, mapBody, loadExtra,
+  model, title, subtitle, fields, columns, filters = [], defaults = {}, baseQuery = {}, searchAll = false, sort, sortOptions, facets, pagination = 25, mapBody, loadExtra,
   rowActions, canAdd = true, canEdit = () => true, addLabel, exportName, exportColumns, beforeSave, onSaved, headerExtra,
   rowClass, emptyText, formTitle, noHeader, summary, label = 'Entry', wide, allowVoid = true, topContent,
   voidLabel, voidTitle, voidPrompt, voidSuccessMsg, onRowClick,
@@ -403,7 +403,7 @@ export default function CrudPage({
   const [fv, setFv] = useState(() => Object.fromEntries(filters.map((f) => [f.key, sp?.get?.(f.key) ?? f.default ?? f.defaultValue ?? '']).filter(([, v]) => v)));
   // everything that narrows the list is sent to the server (search, filters, sort); the browser never filters or sorts a big list itself
   const filterParams = Object.assign({}, ...filters.map((f) => (fv[f.key] ? (f.toQuery ? f.toQuery(fv[f.key]) : { [f.key]: fv[f.key] }) : {})));
-  const params = { ...(currentSort ? { sort: currentSort } : {}), ...baseQuery, ...(dq ? { q: dq } : {}), ...filterParams };
+  const params = { ...(currentSort ? { sort: currentSort } : {}), ...(searchAll && dq ? {} : baseQuery), ...(dq ? { q: dq } : {}), ...filterParams }; // searchAll: a search looks past baseQuery (e.g. every date)
   // numbered pages (opt-in with `pagination`): ?page=N, the server counts the total; searching or filtering goes back to page 1
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(typeof pagination === 'number' ? pagination : 25);

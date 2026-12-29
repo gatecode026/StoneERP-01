@@ -17,9 +17,9 @@ afterAll(async () => { await db.close(); });
 
 describe('truck entries', () => {
   it('can be added, changed and deleted', async () => {
-    const r = await api.create(who.owner, 'truckentries', { date: todayIST(), truckNo: 'rj06 ga 1234', driverName: 'Ramesh', driverMobile: '9811122222', transporter: 'Shyam Transport', km: 420, perTonCost: 850, totalAmount: 25500, address: 'Kota Road, Bijoliya' });
+    const r = await api.create(who.owner, 'truckentries', { date: todayIST(), truckNo: 'rj06 ga 1234', driverName: 'Ramesh', driverMobile: '9811122222', transporter: 'Shyam Transport', km: 420, tons: 30, perTonCost: 850, totalAmount: 25500, address: 'Kota Road, Bijoliya' });
     expect(r.status).toBe(201);
-    expect(r.json).toMatchObject({ truckNo: expect.stringContaining('1234'), totalAmount: 25500, km: 420 });
+    expect(r.json).toMatchObject({ truckNo: expect.stringContaining('1234'), totalAmount: 25500, km: 420, tons: 30 });
     expect((await api.patch(who.owner, 'truckentries', r.json._id, { totalAmount: 26000 })).json.totalAmount).toBe(26000);
     expect((await api.void(who.owner, 'truckentries', r.json._id)).status).toBe(200);
     expect((await api.list(who.owner, 'truckentries')).json.data).toHaveLength(0);

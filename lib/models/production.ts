@@ -231,6 +231,7 @@ export const TruckEntry = defineModel(
     driverMobile: { type: S, maxlength: 15 },
     transporter: { type: S, maxlength: 160 },
     km: { type: N, min: 0 },
+    tons: { type: N, min: 0 },
     perTonCost: money({ min: 0 }),
     totalAmount: money({ min: 0 }),
     address: { type: S, maxlength: 500 },

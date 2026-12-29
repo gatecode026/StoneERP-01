@@ -36,6 +36,7 @@ export default function DispatchPage() {
     { name: 'driverMobile', label: 'Driver number', type: 'tel', rule: 'mobile' },
     { name: 'transporter', label: 'Transporter name', rule: 'partyName' },
     { name: 'km', label: 'Kilometer', type: 'number', validate: nonNegative('km') },
+    { name: 'tons', label: 'Ton', type: 'number', validate: nonNegative('tons') },
     { name: 'perTonCost', label: 'Per ton cost (₹)', type: 'number', validate: nonNegative('perTonCost') },
     { name: 'totalAmount', label: 'Total amount (₹)', type: 'number', validate: nonNegative('totalAmount') },
     { name: 'address', label: 'Dispatch address', type: 'textarea', wide: true },
@@ -46,6 +47,7 @@ export default function DispatchPage() {
     { key: 'driverName', label: 'Driver name', render: (r) => <span>{r.driverName || '—'}<div className="text-[11px] text-char-500">{r.driverMobile}</div></span> },
     { key: 'transporter', label: 'Transporter name' },
     { key: 'km', label: 'Kilometer', render: (r) => (r.km != null ? num(r.km) : '—') },
+    { key: 'tons', label: 'Ton', render: (r) => (r.tons != null ? r.tons.toLocaleString('en-IN', { maximumFractionDigits: 3 }) : '—') },
     { key: 'perTonCost', label: 'Per ton cost', render: (r) => (r.perTonCost != null ? inr(r.perTonCost) : '—') },
     { key: 'totalAmount', label: 'Total amount', render: (r) => (r.totalAmount != null ? <b>{inr(r.totalAmount)}</b> : '—') },
     { key: 'address', label: 'Dispatch address', wide: true, render: (r) => <span className="break-words">{r.address || '—'}</span> },
@@ -125,10 +127,10 @@ export default function DispatchPage() {
 
       {/* TAB 1: DAILY TRUCK UPDATES: the chosen day's entries (today unless another date is picked) */}
       {tab === 'trucks' && (
-        /* nine columns: tighter cells and headings that may wrap, so the table fits without a sideways scroll bar */
-        <div className="[&_.th]:!px-2 [&_.th]:!whitespace-normal [&_.td]:!px-2">
-          <CrudPage model="truckentries" title="Daily Truck Updates" subtitle="Truck entries of the selected date" label="Truck entry" addLabel="Add Entry" emptyText="No entries for this date"
-            fields={entryFields} columns={entryCols} baseQuery={{ from: day, to: day }} defaults={{ date: day }} sort="-date" searchKeys={['truckNo', 'driverName', 'transporter', 'address']}
+        /* ten columns: tighter cells and headings that may wrap, so the table fits without a sideways scroll bar */
+        <div className="[&_.th]:!px-1 [&_.th]:!whitespace-normal [&_.th]:!tracking-normal [&_.td]:!px-1 [&_.td]:!text-[13px]">
+          <CrudPage model="truckentries" title="Daily Truck Updates" subtitle="Entries of the selected date. Search looks in all dates." label="Truck entry" addLabel="Add Entry" emptyText="No entries for this date"
+            fields={entryFields} columns={entryCols} baseQuery={{ from: day, to: day }} searchAll defaults={{ date: day }} sort="-date" searchKeys={['truckNo', 'driverName', 'transporter', 'address']}
             headerExtra={<input type="date" aria-label={tr('Date')} className="input !w-auto" value={day} max={todayISO()} onChange={(e) => setDay(e.target.value || todayISO())} />} />
         </div>
       )}
